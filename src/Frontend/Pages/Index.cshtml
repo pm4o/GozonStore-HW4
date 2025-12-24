@@ -1,0 +1,70 @@
+@page
+@model Frontend.Pages.IndexModel
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Gozon</title>
+    <style>
+        body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:24px;max-width:980px}
+        h1{margin:0 0 16px 0}
+        .row{display:flex;gap:16px;flex-wrap:wrap}
+        .card{border:1px solid #ddd;border-radius:12px;padding:16px;flex:1;min-width:320px}
+        input,button{padding:8px 10px;font-size:14px}
+        input{width:100%;box-sizing:border-box}
+        button{cursor:pointer}
+        .grid{display:grid;grid-template-columns:1fr;gap:10px}
+        .muted{color:#666}
+        pre{background:#0b0b0b;color:#f1f1f1;border-radius:12px;padding:12px;overflow:auto}
+        .ok{color:#0a7d0a}
+        .bad{color:#b00020}
+    </style>
+</head>
+<body>
+    <h1>Gozon</h1>
+
+    <form method="get" class="card grid">
+        <div class="muted">X-User-Id</div>
+        <div>
+            <input name="userId" value="@Model.UserId" placeholder="UserId (например 1)" />
+        </div>
+        <div>
+            <button type="submit">Загрузить данные</button>
+        </div>
+    </form>
+
+    <div class="row" style="margin-top:16px">
+        <div class="card">
+            <h3>Payments</h3>
+            <div class="grid">
+                <div>Balance: <b>@(Model.BalanceText)</b></div>
+                <form method="post">
+                    <input type="hidden" name="userId" value="@Model.UserId" />
+                    <button type="submit" formaction="/?handler=CreateAccount">Создать счет</button>
+                </form>
+                <form method="post" class="grid">
+                    <input type="hidden" name="userId" value="@Model.UserId" />
+                    <input name="topUpAmount" value="@Model.TopUpAmount" placeholder="Сумма пополнения" />
+                    <button type="submit" formaction="/?handler=TopUp">Пополнить</button>
+                </form>
+                <div class="@(Model.PaymentsStatusOk ? "ok" : "bad")">@Model.PaymentsStatus</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Orders</h3>
+            <div class="grid">
+                <form method="post" class="grid">
+                    <input type="hidden" name="userId" value="@Model.UserId" />
+                    <input name="orderAmount" value="@Model.OrderAmount" placeholder="Сумма заказа" />
+                    <input name="orderDescription" value="@Model.OrderDescription" placeholder="Описание" />
+                    <button type="submit" formaction="/?handler=CreateOrder">Создать заказ</button>
+                </form>
+                <div class="@(Model.OrdersStatusOk ? "ok" : "bad")">@Model.OrdersStatus</div>
+                <div class="muted">Orders list</div>
+                <pre>@Model.OrdersRaw</pre>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

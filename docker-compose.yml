@@ -1,0 +1,88 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    restart: on-failure
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+
+  orders-db:
+    image: postgres:16
+    restart: on-failure
+    environment:
+      POSTGRES_DB: orders
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+
+  payments-db:
+    image: postgres:16
+    restart: on-failure
+    environment:
+      POSTGRES_DB: payments
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5434:5432"
+
+  gateway:
+    build:
+      context: .
+      dockerfile: src/Gateway/Dockerfile
+    restart: on-failure
+    ports:
+      - "8080:8080"
+    depends_on:
+      - orders
+      - payments
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+
+  orders:
+    build:
+      context: .
+      dockerfile: src/OrdersService/Dockerfile
+    restart: on-failure
+    depends_on:
+      - orders-db
+      - rabbitmq
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__OrdersDb: Host=orders-db;Port=5432;Database=orders;Username=postgres;Password=postgres;Include Error Detail=true
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Port: 5672
+      RabbitMq__User: guest
+      RabbitMq__Password: guest
+
+  payments:
+    build:
+      context: .
+      dockerfile: src/PaymentsService/Dockerfile
+    restart: on-failure
+    depends_on:
+      - payments-db
+      - rabbitmq
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__PaymentsDb: Host=payments-db;Port=5432;Database=payments;Username=postgres;Password=postgres;Include Error Detail=true
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Port: 5672
+      RabbitMq__User: guest
+      RabbitMq__Password: guest
+
+  frontend:
+    build:
+      context: .
+      dockerfile: src/Frontend/Dockerfile
+    restart: on-failure
+    ports:
+      - "8081:8080"
+    depends_on:
+      - gateway
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      Gateway__BaseUrl: http://gateway:8080
